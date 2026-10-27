@@ -1,1 +1,1 @@
-# Fitness-App
+# Kintrilo
