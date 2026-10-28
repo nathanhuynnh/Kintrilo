@@ -1,0 +1,65 @@
+import React, { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { Button, Card, colors, Page, styles } from '../../src/components/ui';
+import { exercises } from '../../src/data/catalog';
+import { emptySet, finishSession, startSession, validSet, volume } from '../../src/domain/training';
+import { WorkoutSet } from '../../src/domain/types';
+import { useStore } from '../../src/state/store';
+
+export default function Train() {
+  const { state, update } = useStore();
+  const [message, setMessage] = useState('');
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const active = state.active;
+  function changeSet(exerciseId: string, setId: string, patch: Partial<WorkoutSet>) {
+    update(current => !current.active ? current : ({ ...current, active: { ...current.active, exercises: current.active.exercises.map(exercise => exercise.exerciseId !== exerciseId ? exercise : { ...exercise, sets: exercise.sets.map(set => set.id !== setId ? set : { ...set, ...patch }) }) } }));
+  }
+  return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <Page title={active ? 'Make every set count.' : 'Your training ground.'} subtitle={active ? `${active.name} · weights in kg · autosaved on this device` : 'Simple routines. Measurable progress. Your pace.'}>
+      {message !== '' && <Text accessibilityLiveRegion="polite" style={{ color: colors.lime }}>{message}</Text>}
+      {active ? <>
+        {active.exercises.map(exercise => {
+          const info = exercises.find(item => item.id === exercise.exerciseId);
+          const previous = state.history.flatMap(session => session.exercises).find(item => item.exerciseId === exercise.exerciseId);
+          return <Card key={exercise.exerciseId}>
+            <Text style={styles.eyebrow}>{info?.muscle ?? 'EXERCISE'} / {info?.equipment}</Text>
+            <Text style={styles.heading}>{info?.name ?? exercise.exerciseId}</Text>
+            {previous && <Text style={styles.muted}>Last session: {previous.sets.filter(set => set.done).map(set => `${set.weight} kg × ${set.reps}`).join(' · ')}</Text>}
+            <View style={styles.row}><Text style={[styles.muted, { width: 25 }]}>Set</Text><Text style={[styles.muted, { flex: 1 }]}>kg</Text><Text style={[styles.muted, { flex: 1 }]}>Reps</Text><Text style={[styles.muted, { width: 48 }]}>Done</Text></View>
+            {exercise.sets.map((set, index) => <View key={set.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={[styles.muted, { width: 25 }]}>{index + 1}</Text>
+              <TextInput accessibilityLabel={`${info?.name} set ${index + 1} weight in kilograms`} keyboardType="decimal-pad" value={set.weight} placeholder="0" placeholderTextColor={colors.muted} maxLength={7} onChangeText={weight => changeSet(exercise.exerciseId, set.id, { weight, done: false })} style={styles.input} />
+              <TextInput accessibilityLabel={`${info?.name} set ${index + 1} repetitions`} keyboardType="number-pad" value={set.reps} placeholder="0" placeholderTextColor={colors.muted} maxLength={4} onChangeText={reps => changeSet(exercise.exerciseId, set.id, { reps, done: false })} style={styles.input} />
+              <Pressable accessibilityRole="checkbox" accessibilityLabel={`Complete ${info?.name} set ${index + 1}`} accessibilityState={{ checked: set.done }} onPress={() => {
+                if (!set.done && !validSet(set)) { setMessage('Enter a weight of 0 or more and a whole rep count from 1 to 1000.'); return; }
+                changeSet(exercise.exerciseId, set.id, { done: !set.done }); setMessage('');
+              }} style={[styles.button, { width: 48, paddingHorizontal: 0, backgroundColor: set.done ? colors.lime : colors.border }]}>
+                <Text style={{ color: set.done ? colors.dark : colors.text, fontSize: 20 }}>{set.done ? '✓' : '○'}</Text>
+              </Pressable>
+            </View>)}
+            <Button secondary title="+ Add set" onPress={() => update(current => !current.active ? current : ({ ...current, active: { ...current.active, exercises: current.active.exercises.map(item => item.exerciseId !== exercise.exerciseId ? item : { ...item, sets: [...item.sets, emptySet()] }) } }))} />
+          </Card>;
+        })}
+        <Button title="Finish workout" onPress={() => {
+          const next = finishSession(state);
+          if (next === state) { setMessage('Complete at least one valid set to finish this workout.'); return; }
+          update(current => finishSession(current)); setMessage('Session saved. Your progress is on Home.'); setConfirmDiscard(false);
+        }} />
+        {confirmDiscard ? <Card><Text style={styles.text}>Discard this unfinished session? Its sets will be removed.</Text><Button title="Keep training" onPress={() => setConfirmDiscard(false)} /><Button secondary title="Discard session" onPress={() => { update(current => ({ ...current, active: null })); setConfirmDiscard(false); setMessage('Session discarded.'); }} /></Card> : <Button secondary title="Discard workout" onPress={() => setConfirmDiscard(true)} />}
+      </> : <>
+        {state.routines.map(routine => <Card key={routine.id}>
+          <Text style={styles.eyebrow}>{routine.source ? `SAVED FROM ${routine.source}` : 'YOUR ROUTINE'}</Text>
+          <Text style={styles.heading}>{routine.name}</Text><Text style={styles.muted}>{routine.subtitle}</Text>
+          <Text style={styles.muted}>{routine.exerciseIds.length} exercises · Enter your own working weights</Text>
+          <Button title="Start workout →" onPress={() => { update(current => current.active ? current : ({ ...current, active: startSession(routine) })); setMessage(''); }} />
+        </Card>)}
+        <Text style={styles.heading}>Session history</Text>
+        {state.history.length === 0 && <Text style={styles.muted}>Your first session starts your story. Completed workouts will appear here.</Text>}
+        {state.history.map(session => <Card key={session.id}>
+          <Text style={styles.heading}>{session.name}</Text><Text style={styles.muted}>{session.localDay} · {session.exercises.reduce((sum, item) => sum + item.sets.filter(set => set.done).length, 0)} sets · {volume(session).toLocaleString()} kg total volume</Text>
+          {session.exercises.map(exercise => <Text key={exercise.exerciseId} style={styles.muted}>{exercises.find(item => item.id === exercise.exerciseId)?.name}: {exercise.sets.filter(set => set.done).map(set => `${set.weight} × ${set.reps}`).join(', ') || 'No completed sets'}</Text>)}
+        </Card>)}
+      </>}
+    </Page>
+  </KeyboardAvoidingView>;
+}

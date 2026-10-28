@@ -1,0 +1,35 @@
+# Verification
+
+## Current status
+
+The authoring environment has no Node/npm and shell network access fails DNS resolution. Dependency installation, TypeScript checking, automated tests, bundling, and simulator/device testing have not run. Source and JSON checks are not substitutes for runtime verification.
+
+## Automated checks after installation
+
+```sh
+npm run typecheck
+npm test
+npm run doctor
+npx expo export --platform ios
+```
+
+Domain tests cover set validation, zero external load, completion idempotency, volume totals, daily credit deduplication, Monday/year boundaries, rest-friendly streaks, and duplicate reward opening.
+
+## Device checklist
+
+1. Launch fresh. Confirm all totals are zero, privacy is private, and demo posts are labeled.
+2. Start a routine, enter weight/reps, check a completed set, and add a set.
+3. Switch tabs and return. Confirm the unfinished workout remains.
+4. Force-quit/reopen. Confirm sets are restored. Repeat without internet.
+5. Attempt invalid/empty/negative values and fractional reps. Confirm they cannot be completed.
+6. Finish without a completed set. Confirm the app explains the requirement.
+7. Finish a valid session. Confirm it appears in history and increases progress.
+8. Finish another session the same day. Confirm history increases but daily XP credit does not.
+9. Start the same routine. Confirm previous values are displayed.
+10. Copy a demo community routine twice. Confirm there is only one saved copy.
+11. Tap body regions, rotate the illustration, use text selectors, and save a focus routine.
+12. Toggle privacy and reopen. Confirm the preference persists and nothing is published.
+13. Verify a five-day reward using a test fixture; repeated opening must not duplicate it. Equip it in You.
+14. Open the reset confirmation, cancel it, then confirm it. Check all local data resets.
+15. Check small iPhone layouts, keyboard overlap, large system text, VoiceOver, and Android/browser alternatives if used.
+16. Simulate a persistence failure. Confirm a visible error and retry control; unreadable stored data must not be overwritten automatically.
