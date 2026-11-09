@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { Button, Card, colors, Page, styles } from '../../src/components/ui';
 import { exercises } from '../../src/data/catalog';
-import { emptySet, finishSession, startSession, validSet, volume } from '../../src/domain/training';
+import { clearRest, emptySet, finishSession, pauseSession, restSecondsRemaining, resumeSession, startRest, startSession, validSet, volume } from '../../src/domain/training';
 import { WorkoutSet } from '../../src/domain/types';
 import { useStore } from '../../src/state/store';
 
@@ -10,14 +10,35 @@ export default function Train() {
   const { state, update } = useStore();
   const [message, setMessage] = useState('');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
   const active = state.active;
+  const paused = active?.status === 'paused';
+  useEffect(() => {
+    if (!active?.restUntil || paused) return;
+    setNow(Date.now());
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [active?.restUntil, paused]);
+  const restSeconds = active ? restSecondsRemaining(active, new Date(now)) : null;
+  const restLabel = restSeconds === null ? '' : `${Math.floor(restSeconds / 60)}:${String(restSeconds % 60).padStart(2, '0')}`;
   function changeSet(exerciseId: string, setId: string, patch: Partial<WorkoutSet>) {
-    update(current => !current.active ? current : ({ ...current, active: { ...current.active, exercises: current.active.exercises.map(exercise => exercise.exerciseId !== exerciseId ? exercise : { ...exercise, sets: exercise.sets.map(set => set.id !== setId ? set : { ...set, ...patch }) }) } }));
+    update(current => !current.active || current.active.status === 'paused' ? current : ({ ...current, active: { ...current.active, exercises: current.active.exercises.map(exercise => exercise.exerciseId !== exerciseId ? exercise : { ...exercise, sets: exercise.sets.map(set => set.id !== setId ? set : { ...set, ...patch }) }) } }));
   }
   return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <Page title={active ? 'Make every set count.' : 'Your training ground.'} subtitle={active ? `${active.name} · weights in kg · autosaved on this device` : 'Simple routines. Measurable progress. Your pace.'}>
       {message !== '' && <Text accessibilityLiveRegion="polite" style={{ color: colors.lime }}>{message}</Text>}
       {active ? <>
+        <Card>
+          <Text style={styles.eyebrow}>WORKOUT STATUS</Text>
+          <Text style={styles.heading}>{paused ? 'Paused' : 'In progress'}</Text>
+          <Text style={styles.muted}>{paused ? 'Your sets and rest time are saved. Resume when you are ready.' : 'Pause to stop the rest countdown while you take a break.'}</Text>
+          <Button title={paused ? 'Resume workout' : 'Pause workout'} onPress={() => { update(current => current.active?.status === 'paused' ? resumeSession(current) : pauseSession(current)); setMessage(''); }} />
+          <Button secondary title={restSeconds === null ? 'Start 90-second rest' : 'Restart 90-second rest'} disabled={paused} onPress={() => update(current => startRest(current))} />
+          {restSeconds !== null && <>
+            <Text style={styles.heading}>Rest: {restLabel}{paused ? ' · paused' : restSeconds === 0 ? ' · complete' : ''}</Text>
+            <Button secondary title="End rest" onPress={() => update(current => clearRest(current))} />
+          </>}
+        </Card>
         {active.exercises.map(exercise => {
           const info = exercises.find(item => item.id === exercise.exerciseId);
           const previous = state.history.flatMap(session => session.exercises).find(item => item.exerciseId === exercise.exerciseId);
@@ -28,22 +49,22 @@ export default function Train() {
             <View style={styles.row}><Text style={[styles.muted, { width: 25 }]}>Set</Text><Text style={[styles.muted, { flex: 1 }]}>kg</Text><Text style={[styles.muted, { flex: 1 }]}>Reps</Text><Text style={[styles.muted, { width: 48 }]}>Done</Text></View>
             {exercise.sets.map((set, index) => <View key={set.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={[styles.muted, { width: 25 }]}>{index + 1}</Text>
-              <TextInput accessibilityLabel={`${info?.name} set ${index + 1} weight in kilograms`} keyboardType="decimal-pad" value={set.weight} placeholder="0" placeholderTextColor={colors.muted} maxLength={7} onChangeText={weight => changeSet(exercise.exerciseId, set.id, { weight, done: false })} style={styles.input} />
-              <TextInput accessibilityLabel={`${info?.name} set ${index + 1} repetitions`} keyboardType="number-pad" value={set.reps} placeholder="0" placeholderTextColor={colors.muted} maxLength={4} onChangeText={reps => changeSet(exercise.exerciseId, set.id, { reps, done: false })} style={styles.input} />
-              <Pressable accessibilityRole="checkbox" accessibilityLabel={`Complete ${info?.name} set ${index + 1}`} accessibilityState={{ checked: set.done }} onPress={() => {
+              <TextInput editable={!paused} accessibilityLabel={`${info?.name} set ${index + 1} weight in kilograms`} keyboardType="decimal-pad" value={set.weight} placeholder="0" placeholderTextColor={colors.muted} maxLength={7} onChangeText={weight => changeSet(exercise.exerciseId, set.id, { weight, done: false })} style={[styles.input, paused && { opacity: 0.5 }]} />
+              <TextInput editable={!paused} accessibilityLabel={`${info?.name} set ${index + 1} repetitions`} keyboardType="number-pad" value={set.reps} placeholder="0" placeholderTextColor={colors.muted} maxLength={4} onChangeText={reps => changeSet(exercise.exerciseId, set.id, { reps, done: false })} style={[styles.input, paused && { opacity: 0.5 }]} />
+              <Pressable disabled={paused} accessibilityRole="checkbox" accessibilityLabel={`Complete ${info?.name} set ${index + 1}`} accessibilityState={{ checked: set.done, disabled: paused }} onPress={() => {
                 if (!set.done && !validSet(set)) { setMessage('Enter a weight of 0 or more and a whole rep count from 1 to 1000.'); return; }
                 changeSet(exercise.exerciseId, set.id, { done: !set.done }); setMessage('');
-              }} style={[styles.button, { width: 48, paddingHorizontal: 0, backgroundColor: set.done ? colors.lime : colors.border }]}>
+              }} style={[styles.button, { width: 48, paddingHorizontal: 0, backgroundColor: set.done ? colors.lime : colors.border, opacity: paused ? 0.5 : 1 }]}>
                 <Text style={{ color: set.done ? colors.dark : colors.text, fontSize: 20 }}>{set.done ? '✓' : '○'}</Text>
               </Pressable>
             </View>)}
-            <Button secondary title="+ Add set" onPress={() => update(current => !current.active ? current : ({ ...current, active: { ...current.active, exercises: current.active.exercises.map(item => item.exerciseId !== exercise.exerciseId ? item : { ...item, sets: [...item.sets, emptySet()] }) } }))} />
+            <Button secondary title="+ Add set" disabled={paused} onPress={() => update(current => !current.active || current.active.status === 'paused' ? current : ({ ...current, active: { ...current.active, exercises: current.active.exercises.map(item => item.exerciseId !== exercise.exerciseId ? item : { ...item, sets: [...item.sets, emptySet()] }) } }))} />
           </Card>;
         })}
-        <Button title="Finish workout" onPress={() => {
+        <Button title="Finish workout" disabled={paused} onPress={() => {
           const next = finishSession(state);
           if (next === state) { setMessage('Complete at least one valid set to finish this workout.'); return; }
-          update(current => finishSession(current)); setMessage('Session saved. Your progress is on Home.'); setConfirmDiscard(false);
+          update(current => finishSession(current)); setMessage('Workout completed. Your progress is on Home.'); setConfirmDiscard(false);
         }} />
         {confirmDiscard ? <Card><Text style={styles.text}>Discard this unfinished session? Its sets will be removed.</Text><Button title="Keep training" onPress={() => setConfirmDiscard(false)} /><Button secondary title="Discard session" onPress={() => { update(current => ({ ...current, active: null })); setConfirmDiscard(false); setMessage('Session discarded.'); }} /></Card> : <Button secondary title="Discard workout" onPress={() => setConfirmDiscard(true)} />}
       </> : <>

@@ -17,7 +17,30 @@ export function weekKey(date: Date): string {
   return localDay(monday);
 }
 export function startSession(routine: Routine, now = new Date()): Session {
-  return { id: id(), name: routine.name, startedAt: now.toISOString(), exercises: routine.exerciseIds.map(exerciseId => ({ exerciseId, sets: [emptySet(), emptySet(), emptySet()] })) };
+  return { id: id(), name: routine.name, startedAt: now.toISOString(), status: 'running', exercises: routine.exerciseIds.map(exerciseId => ({ exerciseId, sets: [emptySet(), emptySet(), emptySet()] })) };
+}
+export function restSecondsRemaining(session: Session, now = new Date()): number | null {
+  if (session.status === 'paused') return session.restRemainingSeconds ?? null;
+  if (!session.restUntil) return null;
+  const deadline = Date.parse(session.restUntil);
+  return Number.isFinite(deadline) ? Math.max(0, Math.ceil((deadline - now.getTime()) / 1000)) : 0;
+}
+export function startRest(state: State, seconds = 90, now = new Date()): State {
+  if (!state.active || state.active.status === 'paused' || !Number.isInteger(seconds) || seconds <= 0) return state;
+  return { ...state, active: { ...state.active, restUntil: new Date(now.getTime() + seconds * 1000).toISOString(), restRemainingSeconds: undefined } };
+}
+export function pauseSession(state: State, now = new Date()): State {
+  if (!state.active || state.active.status === 'paused') return state;
+  return { ...state, active: { ...state.active, status: 'paused', restRemainingSeconds: restSecondsRemaining(state.active, now) ?? undefined, restUntil: undefined } };
+}
+export function resumeSession(state: State, now = new Date()): State {
+  if (!state.active || state.active.status !== 'paused') return state;
+  const remaining = state.active.restRemainingSeconds;
+  return { ...state, active: { ...state.active, status: 'running', restUntil: remaining && remaining > 0 ? new Date(now.getTime() + remaining * 1000).toISOString() : undefined, restRemainingSeconds: undefined } };
+}
+export function clearRest(state: State): State {
+  if (!state.active || (state.active.restUntil === undefined && state.active.restRemainingSeconds === undefined)) return state;
+  return { ...state, active: { ...state.active, restUntil: undefined, restRemainingSeconds: undefined } };
 }
 export function validSet(set: WorkoutSet): boolean {
   return set.weight.trim() !== '' && Number.isFinite(Number(set.weight)) && Number(set.weight) >= 0
@@ -25,9 +48,9 @@ export function validSet(set: WorkoutSet): boolean {
 }
 export function finishSession(state: State, now = new Date()): State {
   const active = state.active;
-  if (!active || state.history.some(s => s.id === active.id)) return state;
+  if (!active || active.status === 'paused' || active.status === 'completed' || state.history.some(s => s.id === active.id)) return state;
   if (!active.exercises.some(e => e.sets.some(s => s.done && validSet(s)))) return state;
-  const completed: Session = { ...active, completedAt: now.toISOString(), localDay: localDay(now), week: weekKey(now) };
+  const completed: Session = { ...active, status: 'completed', restUntil: undefined, restRemainingSeconds: undefined, completedAt: now.toISOString(), localDay: localDay(now), week: weekKey(now) };
   return { ...state, active: null, history: [completed, ...state.history] };
 }
 export function creditedDays(state: State): number {

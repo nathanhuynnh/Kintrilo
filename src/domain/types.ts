@@ -6,6 +6,10 @@ export type WorkoutExercise = { exerciseId: string; sets: WorkoutSet[] };
 export type Session = {
   id: string; name: string; startedAt: string; completedAt?: string;
   localDay?: string; week?: string; exercises: WorkoutExercise[];
+  // Optional for sessions saved before pause and rest timing were added.
+  status?: 'running' | 'paused' | 'completed';
+  restUntil?: string;
+  restRemainingSeconds?: number;
 };
 export type InventoryItem = { id: string; name: string; color: string };
 export type State = {

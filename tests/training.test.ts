@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { routines } from '../src/data/catalog';
-import { creditedDays, finishSession, initialState, localDay, openReward, startSession, streak, validSet, volume, weekKey, weeklyCount } from '../src/domain/training';
+import { clearRest, creditedDays, finishSession, initialState, localDay, openReward, pauseSession, restSecondsRemaining, resumeSession, startRest, startSession, streak, validSet, volume, weekKey, weeklyCount } from '../src/domain/training';
 import { State } from '../src/domain/types';
 
 function complete(state: State, date: Date): State {
@@ -53,4 +53,39 @@ test('five distinct days unlock one reward; repeated opening cannot duplicate it
   assert.equal(opened.inventory.length, 1);
   assert.equal(opened.inventory[0]!.name, 'First light');
   assert.equal(openReward(opened), opened);
+});
+test('rest time survives a saved snapshot and expires without finishing the workout', () => {
+  const started = new Date('2026-10-27T12:00:00.000Z');
+  const state = startRest({ ...initialState(), active: startSession(routines[0]!, started) }, 90, started);
+  const restored: State = JSON.parse(JSON.stringify(state));
+  assert.equal(restSecondsRemaining(restored.active!, new Date('2026-10-27T12:00:30.000Z')), 60);
+  assert.equal(restSecondsRemaining(restored.active!, new Date('2026-10-27T12:02:00.000Z')), 0);
+  assert.equal(restored.active?.status, 'running');
+  assert.equal(restored.history.length, 0);
+  assert.equal(restSecondsRemaining(clearRest(restored).active!, started), null);
+});
+test('pause freezes a rest countdown; resume uses the remaining time once', () => {
+  const started = new Date('2026-10-27T12:00:00.000Z');
+  const resting = startRest({ ...initialState(), active: startSession(routines[0]!, started) }, 90, started);
+  const paused = pauseSession(resting, new Date('2026-10-27T12:00:30.000Z'));
+  assert.equal(paused.active?.status, 'paused');
+  assert.equal(restSecondsRemaining(paused.active!, new Date('2026-10-27T13:00:00.000Z')), 60);
+  assert.equal(pauseSession(paused), paused);
+  assert.equal(finishSession(paused), paused);
+  const restored: State = JSON.parse(JSON.stringify(paused));
+  const resumed = resumeSession(restored, new Date('2026-10-27T13:00:00.000Z'));
+  assert.equal(restSecondsRemaining(resumed.active!, new Date('2026-10-27T13:00:30.000Z')), 30);
+  assert.equal(resumeSession(resumed), resumed);
+  resumed.active!.exercises[0]!.sets[0] = { id: 'completed-set', weight: '20', reps: '10', done: true };
+  const completed = finishSession(resumed, new Date('2026-10-27T13:00:30.000Z'));
+  assert.equal(completed.active, null);
+  assert.equal(completed.history[0]?.status, 'completed');
+  assert.equal(restSecondsRemaining(completed.history[0]!), null);
+});
+test('older active sessions without status can be paused and resumed', () => {
+  const active = startSession(routines[0]!);
+  delete active.status;
+  const state = { ...initialState(), active };
+  assert.equal(pauseSession(state).active?.status, 'paused');
+  assert.equal(resumeSession(pauseSession(state)).active?.status, 'running');
 });

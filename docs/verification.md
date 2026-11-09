@@ -34,3 +34,5 @@ Domain tests cover set validation, zero external load, completion idempotency, v
 14. Open the reset confirmation, cancel it, then confirm it. Check all local data resets.
 15. Check small iPhone layouts, keyboard overlap, large system text, VoiceOver, and Android/browser alternatives if used.
 16. Simulate a persistence failure. Confirm a visible error and retry control; unreadable stored data must not be overwritten automatically.
+17. Start a 90-second rest timer, leave and reopen the app, and confirm it shows elapsed time rather than restarting at 90 seconds.
+18. Pause the workout during rest, reopen it, confirm the remaining time stays frozen, then resume and confirm it counts down from that value. Finish or discard the workout and confirm the timer disappears.
