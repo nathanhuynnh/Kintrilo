@@ -5,7 +5,7 @@
     "scheme": "kintrilo",
     "version": "0.1.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "ios": { "supportsTablet": true },
     "plugins": ["expo-router", "expo-sqlite"],
     "web": { "bundler": "metro" }

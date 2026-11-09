@@ -26,7 +26,8 @@ An optional browser preview is available with `npm run web`. Browser storage use
 
 ## Implemented in source
 
-- Home with real local totals, XP, weekly consistency, and earned capsules.
+- Light interface with Home, Plan, Library, Progress, and Profile tabs, plus focused workout and completion screens. Progress uses logged workouts and sets rather than placeholder health metrics.
+- Home with real local workout totals, weekly consistency, and earned capsules.
 - Three starting routines, editable set weights/reps, extra sets, completion validation, and session discard confirmation.
 - Pause/resume for an active workout and a 90-second rest timer that restores from saved time after reopening.
 - Previous-session values and completed workout history.

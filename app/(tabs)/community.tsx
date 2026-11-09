@@ -12,12 +12,12 @@ export default function Community() {
     {demoWorkouts.map(workout => {
       const saved = state.routines.some(routine => routine.id === workout.id);
       return <Card key={workout.id}>
-        <View style={styles.row}><View style={{ width: 46, height: 46, backgroundColor: '#35432B', borderRadius: 23, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.lime, fontWeight: '700' }}>{workout.initials}</Text></View><View><Text style={styles.heading}>{workout.person}</Text><Text style={styles.muted}>Demo profile</Text></View></View>
+        <View style={styles.row}><View style={{ width: 46, height: 46, backgroundColor: colors.lavender, borderRadius: 23, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.text, fontWeight: '700' }}>{workout.initials}</Text></View><View><Text style={styles.heading}>{workout.person}</Text><Text style={styles.muted}>Demo profile</Text></View></View>
         <Text style={styles.text}>{workout.caption}</Text>
         <Text style={styles.heading}>{workout.name}</Text>
         {workout.exerciseIds.map(exerciseId => <Text key={exerciseId} style={styles.muted}>↗ {exercises.find(exercise => exercise.id === exerciseId)?.name}</Text>)}
         <Button secondary={saved} title={saved ? 'View saved routine →' : 'Copy routine to Train'} onPress={() => {
-          if (saved) { router.push('/train'); return; }
+          if (saved) { router.push('/plan'); return; }
           update(current => current.routines.some(routine => routine.id === workout.id) ? current : ({ ...current, routines: [...current.routines, { id: workout.id, name: workout.name, subtitle: workout.subtitle, exerciseIds: [...workout.exerciseIds], source: workout.person }] }));
         }} />
       </Card>;

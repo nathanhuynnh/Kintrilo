@@ -27,12 +27,15 @@ Domain tests cover set validation, zero external load, completion idempotency, v
 7. Finish a valid session. Confirm it appears in history and increases progress.
 8. Finish another session the same day. Confirm history increases but daily XP credit does not.
 9. Start the same routine. Confirm previous values are displayed.
-10. Copy a demo community routine twice. Confirm there is only one saved copy.
-11. Tap body regions, rotate the illustration, use text selectors, and save a focus routine.
+10. In Plan, copy a demo routine twice. Confirm there is only one saved copy.
+11. In Library, open the body map. Tap body regions, rotate the illustration, use text selectors, and save a focus routine.
 12. Toggle privacy and reopen. Confirm the preference persists and nothing is published.
-13. Verify a five-day reward using a test fixture; repeated opening must not duplicate it. Equip it in You.
+13. Verify a five-day reward using a test fixture; repeated opening must not duplicate it. Equip it in Profile.
 14. Open the reset confirmation, cancel it, then confirm it. Check all local data resets.
 15. Check small iPhone layouts, keyboard overlap, large system text, VoiceOver, and Android/browser alternatives if used.
 16. Simulate a persistence failure. Confirm a visible error and retry control; unreadable stored data must not be overwritten automatically.
 17. Start a 90-second rest timer, leave and reopen the app, and confirm it shows elapsed time rather than restarting at 90 seconds.
 18. Pause the workout during rest, reopen it, confirm the remaining time stays frozen, then resume and confirm it counts down from that value. Finish or discard the workout and confirm the timer disappears.
+19. Review the five light-theme tabs on a narrow phone and the web. Confirm titles, buttons, and the bottom bar remain readable without clipping.
+20. From Home or Plan, start a workout. Confirm the focused workout screen opens, the Home resume card returns to it, and finishing leads to a summary with real duration, exercise, set, and volume totals.
+21. In Library, search by exercise, muscle, and equipment; verify empty results are explained. In Progress, confirm the completed workout and weekly day marker match history.

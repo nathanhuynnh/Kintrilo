@@ -23,7 +23,7 @@ export default function Explore() {
       {matching.map(exercise => <View key={exercise.id} style={{ gap: 4, paddingVertical: 8 }}><Text style={styles.text}>{exercise.name}</Text><Text style={styles.muted}>{exercise.equipment}</Text></View>)}
       <Button title={saved ? 'View saved routine →' : `Save ${selected.toLowerCase()} routine`} onPress={() => {
         update(current => current.routines.some(routine => routine.id === `muscle-${selected}`) ? current : ({ ...current, routines: [...current.routines, { id: `muscle-${selected}`, name: `${selected} focus`, subtitle: matching.map(item => item.name).join(' · '), exerciseIds: matching.map(item => item.id) }] }));
-        router.push('/train');
+        router.push('/plan');
       }} />
     </Card>
     <Text style={[styles.muted, { color: colors.warning }]}>Exercise library preview. Technique demonstrations and professionally reviewed mobility guidance are planned. This explorer does not diagnose pain or prescribe rehabilitation.</Text>

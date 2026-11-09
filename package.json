@@ -21,6 +21,7 @@
     "expo-linking": "57.0.13",
     "expo-router": "57.0.30",
     "expo-sqlite": "57.0.4",
+    "lucide-react-native": "1.70.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.3",

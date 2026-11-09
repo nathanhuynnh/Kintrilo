@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { router } from 'expo-router';
 import { KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { Button, Card, colors, Page, styles } from '../../src/components/ui';
 import { exercises } from '../../src/data/catalog';
@@ -25,8 +26,9 @@ export default function Train() {
     update(current => !current.active || current.active.status === 'paused' ? current : ({ ...current, active: { ...current.active, exercises: current.active.exercises.map(exercise => exercise.exerciseId !== exerciseId ? exercise : { ...exercise, sets: exercise.sets.map(set => set.id !== setId ? set : { ...set, ...patch }) }) } }));
   }
   return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-    <Page title={active ? 'Make every set count.' : 'Your training ground.'} subtitle={active ? `${active.name} · weights in kg · autosaved on this device` : 'Simple routines. Measurable progress. Your pace.'}>
-      {message !== '' && <Text accessibilityLiveRegion="polite" style={{ color: colors.lime }}>{message}</Text>}
+    <Page title={active?.name ?? 'Your training ground.'} subtitle={active ? 'Weights in kg · autosaved on this device' : 'Simple routines. Measurable progress. Your pace.'}>
+      {active && <Button secondary title="Back to plan" onPress={() => router.replace('/plan')} />}
+      {message !== '' && <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{message}</Text>}
       {active ? <>
         <Card>
           <Text style={styles.eyebrow}>WORKOUT STATUS</Text>
@@ -54,8 +56,8 @@ export default function Train() {
               <Pressable disabled={paused} accessibilityRole="checkbox" accessibilityLabel={`Complete ${info?.name} set ${index + 1}`} accessibilityState={{ checked: set.done, disabled: paused }} onPress={() => {
                 if (!set.done && !validSet(set)) { setMessage('Enter a weight of 0 or more and a whole rep count from 1 to 1000.'); return; }
                 changeSet(exercise.exerciseId, set.id, { done: !set.done }); setMessage('');
-              }} style={[styles.button, { width: 48, paddingHorizontal: 0, backgroundColor: set.done ? colors.lime : colors.border, opacity: paused ? 0.5 : 1 }]}>
-                <Text style={{ color: set.done ? colors.dark : colors.text, fontSize: 20 }}>{set.done ? '✓' : '○'}</Text>
+              }} style={[styles.button, { width: 48, paddingHorizontal: 0, backgroundColor: set.done ? colors.dark : colors.border, opacity: paused ? 0.5 : 1 }]}>
+                <Text style={{ color: set.done ? '#FFFFFF' : colors.text, fontSize: 20 }}>{set.done ? '✓' : '○'}</Text>
               </Pressable>
             </View>)}
             <Button secondary title="+ Add set" disabled={paused} onPress={() => update(current => !current.active || current.active.status === 'paused' ? current : ({ ...current, active: { ...current.active, exercises: current.active.exercises.map(item => item.exerciseId !== exercise.exerciseId ? item : { ...item, sets: [...item.sets, emptySet()] }) } }))} />
@@ -64,9 +66,9 @@ export default function Train() {
         <Button title="Finish workout" disabled={paused} onPress={() => {
           const next = finishSession(state);
           if (next === state) { setMessage('Complete at least one valid set to finish this workout.'); return; }
-          update(current => finishSession(current)); setMessage('Workout completed. Your progress is on Home.'); setConfirmDiscard(false);
+          update(current => finishSession(current)); setMessage(''); setConfirmDiscard(false); router.replace('/completion');
         }} />
-        {confirmDiscard ? <Card><Text style={styles.text}>Discard this unfinished session? Its sets will be removed.</Text><Button title="Keep training" onPress={() => setConfirmDiscard(false)} /><Button secondary title="Discard session" onPress={() => { update(current => ({ ...current, active: null })); setConfirmDiscard(false); setMessage('Session discarded.'); }} /></Card> : <Button secondary title="Discard workout" onPress={() => setConfirmDiscard(true)} />}
+        {confirmDiscard ? <Card><Text style={styles.text}>Discard this unfinished session? Its sets will be removed.</Text><Button title="Keep training" onPress={() => setConfirmDiscard(false)} /><Button secondary title="Discard session" onPress={() => { update(current => ({ ...current, active: null })); setConfirmDiscard(false); router.replace('/plan'); }} /></Card> : <Button secondary title="Discard workout" onPress={() => setConfirmDiscard(true)} />}
       </> : <>
         {state.routines.map(routine => <Card key={routine.id}>
           <Text style={styles.eyebrow}>{routine.source ? `SAVED FROM ${routine.source}` : 'YOUR ROUTINE'}</Text>
