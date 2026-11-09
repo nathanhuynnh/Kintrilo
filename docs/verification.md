@@ -2,7 +2,7 @@
 
 ## Current status
 
-The authoring environment has no Node/npm and shell network access fails DNS resolution. Dependency installation, TypeScript checking, automated tests, bundling, and simulator/device testing have not run. Source and JSON checks are not substitutes for runtime verification.
+On November 9, 2026, `npm ci`, `npm run typecheck`, all six tests in `npm test`, and iOS and web JavaScript exports passed in the cloud environment on Node 24. The project pins Node 22 for local development. Expo Doctor's duplicate native module issue was resolved after aligning `expo-constants`; its remaining remote checks could not reach `exp.host` and React Native Directory from this environment. Rerun Expo Doctor locally. Simulator and physical device testing have not run.
 
 ## Automated checks after installation
 
@@ -11,6 +11,7 @@ npm run typecheck
 npm test
 npm run doctor
 npx expo export --platform ios
+npx expo export --platform web
 ```
 
 Domain tests cover set validation, zero external load, completion idempotency, volume totals, daily credit deduplication, Monday/year boundaries, rest-friendly streaks, and duplicate reward opening.

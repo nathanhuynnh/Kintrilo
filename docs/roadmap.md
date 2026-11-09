@@ -1,8 +1,10 @@
 # Implementation milestones
 
-## 1. Local training prototype — source scaffolded
+For the detailed sequence based on the supplied workout-app reference, see [the video-informed build plan](video-informed-plan.md).
 
-Five tabs, workout logging, persistence adapters, session history, weekly progress, earned colors, demo routine copying, and selectable body regions. Runtime verification is pending toolchain installation.
+## 1. Local training prototype — bundled and domain-tested
+
+Five tabs, workout logging, persistence adapters, session history, weekly progress, earned colors, demo routine copying, and selectable body regions. Dependency installation, type checking, six domain tests, and iOS/web JavaScript exports passed in the cloud environment. Device verification remains pending.
 
 ## 2. Reliable personal tracker
 

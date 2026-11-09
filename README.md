@@ -4,18 +4,17 @@ An early, local-first mobile prototype for building gym consistency. Built with 
 
 ## Start here
 
-Open this folder in VS Code. Install Node.js 22 LTS (22.13 or newer) from https://nodejs.org if `node --version` does not work. Then run:
+Open this folder in VS Code. Use Node.js 22 LTS (22.13 or newer, as pinned in `.nvmrc`). Then run:
 
 ```sh
-npm install
-npx expo install --fix
+npm ci
 npm run typecheck
 npm test
 npm run doctor
 npm start
 ```
 
-Dependency ranges are based on Expo SDK 56 documentation. Installation and compatibility checks have **not** been run in the authoring environment: Node.js is absent and shell network requests cannot resolve external hosts. `expo install --fix` aligns installed package versions with the selected SDK. Commit the resulting package-lock.json after the first successful install.
+Dependencies are aligned with Expo SDK 57. `npm ci`, type checking, the six domain tests, and iOS/web JavaScript exports passed in the cloud environment with Node 24. The repository pins Node 22 for local development; device testing remains. Expo Doctor's online checks could not reach `exp.host` and React Native Directory from that environment, so rerun `npm run doctor` from a normal network connection.
 
 For iOS Simulator, install and open Xcode, install an iOS simulator runtime, then press `i` in the Expo terminal. For a physical iPhone, use a matching Expo Go version for supported prototype modules, or create an Expo development build. If the installed Expo Go targets a different SDK, use a development build or upgrade the project deliberately; do not install arbitrary mismatched native packages.
 
@@ -63,6 +62,6 @@ docs/                   Implementation roadmap and manual checks
 
 ## Next milestone
 
-Install dependencies, run the automated checks, and exercise the checklist in `docs/verification.md` on a simulator and physical device. Then add routine editing, weight units, and a rest timer before connecting Supabase authentication, schema migrations, access policies, and a queued synchronization layer. See `docs/roadmap.md`.
+Exercise the checklist in `docs/verification.md` on a simulator and physical device. Then build the durable workout loop, onboarding, editable plans, and exercise library described in [the video-informed build plan](docs/video-informed-plan.md). The broader milestones are in `docs/roadmap.md`.
 
-Technology references: [Expo SDK](https://docs.expo.dev/versions/v56.0.0/), [SQLite](https://docs.expo.dev/versions/v56.0.0/sdk/sqlite/), [Expo Router](https://docs.expo.dev/versions/v56.0.0/sdk/router/).
+Technology references: [Expo SDK](https://docs.expo.dev/versions/v57.0.0/), [SQLite](https://docs.expo.dev/versions/v57.0.0/sdk/sqlite/), [Expo Router](https://docs.expo.dev/versions/v57.0.0/sdk/router/).
