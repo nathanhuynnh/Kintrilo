@@ -8,6 +8,7 @@ export const initialState = (): State => ({
 let sequence = 0;
 export const id = () => `${Date.now()}-${++sequence}-${Math.random().toString(36).slice(2, 8)}`;
 export const emptySet = (): WorkoutSet => ({ id: id(), weight: '', reps: '', done: false });
+export const DEFAULT_REST_SECONDS = 90;
 export function localDay(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
@@ -17,7 +18,25 @@ export function weekKey(date: Date): string {
   return localDay(monday);
 }
 export function startSession(routine: Routine, now = new Date()): Session {
-  return { id: id(), name: routine.name, startedAt: now.toISOString(), status: 'running', exercises: routine.exerciseIds.map(exerciseId => ({ exerciseId, sets: [emptySet(), emptySet(), emptySet()] })) };
+  return { id: id(), name: routine.name, routineId: routine.id, startedAt: now.toISOString(), status: 'running', exercises: routine.exerciseIds.map(exerciseId => ({ exerciseId, restSeconds: routine.restSecondsByExercise?.[exerciseId] ?? DEFAULT_REST_SECONDS, sets: [emptySet(), emptySet(), emptySet()] })) };
+}
+export function setExerciseRest(state: State, exerciseId: string, seconds: number): State {
+  if (!state.active || !Number.isInteger(seconds) || seconds < 0 || seconds > 600) return state;
+  const active = { ...state.active, exercises: state.active.exercises.map(exercise => exercise.exerciseId === exerciseId ? { ...exercise, restSeconds: seconds } : exercise) };
+  const routines = state.routines.map(routine => routine.id === active.routineId ? { ...routine, restSecondsByExercise: { ...routine.restSecondsByExercise, [exerciseId]: seconds } } : routine);
+  return { ...state, active, routines };
+}
+export function toggleCompletedSet(state: State, exerciseId: string, setId: string, now = new Date()): State {
+  if (!state.active || state.active.status === 'paused') return state;
+  const exercise = state.active.exercises.find(item => item.exerciseId === exerciseId);
+  const set = exercise?.sets.find(item => item.id === setId);
+  if (!exercise || !set || (!set.done && !validSet(set))) return state;
+  const completing = !set.done;
+  const exercises = state.active.exercises.map(item => item.exerciseId !== exerciseId ? item : { ...item, sets: item.sets.map(s => s.id === setId ? { ...s, done: completing } : s) });
+  const next = { ...state, active: { ...state.active, exercises } };
+  const hasMoreWork = exercises.some(item => item.sets.some(s => !s.done));
+  const seconds = exercise.restSeconds ?? DEFAULT_REST_SECONDS;
+  return completing && hasMoreWork && seconds > 0 ? startRest(next, seconds, now) : next;
 }
 export function restSecondsRemaining(session: Session, now = new Date()): number | null {
   if (session.status === 'paused') return session.restRemainingSeconds ?? null;

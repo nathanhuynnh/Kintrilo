@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { routines } from '../src/data/catalog';
-import { clearRest, creditedDays, finishSession, initialState, localDay, openReward, pauseSession, restSecondsRemaining, resumeSession, startRest, startSession, streak, validSet, volume, weekKey, weeklyCount } from '../src/domain/training';
+import { clearRest, creditedDays, finishSession, initialState, localDay, openReward, pauseSession, restSecondsRemaining, resumeSession, setExerciseRest, startRest, startSession, streak, toggleCompletedSet, validSet, volume, weekKey, weeklyCount } from '../src/domain/training';
 import { State } from '../src/domain/types';
 
 function complete(state: State, date: Date): State {
@@ -88,4 +88,33 @@ test('older active sessions without status can be paused and resumed', () => {
   const state = { ...initialState(), active };
   assert.equal(pauseSession(state).active?.status, 'paused');
   assert.equal(resumeSession(pauseSession(state)).active?.status, 'running');
+});
+test('completing a set starts configured rest and saves its setting for the next session', () => {
+  const now = new Date('2026-10-27T12:00:00.000Z');
+  let state: State = { ...initialState(), active: startSession(routines[0]!, now) };
+  const exercise = state.active!.exercises[0]!;
+  state = setExerciseRest(state, exercise.exerciseId, 45);
+  const set = state.active!.exercises[0]!.sets[0]!;
+  set.weight = '20'; set.reps = '10';
+  state = toggleCompletedSet(state, exercise.exerciseId, set.id, now);
+  assert.equal(restSecondsRemaining(state.active!, now), 45);
+  assert.equal(state.routines[0]?.restSecondsByExercise?.[exercise.exerciseId], 45);
+  assert.equal(startSession(state.routines[0]!).exercises[0]?.restSeconds, 45);
+  const restored: State = JSON.parse(JSON.stringify(state));
+  assert.equal(restSecondsRemaining(restored.active!, new Date('2026-10-27T12:00:20.000Z')), 25);
+  const unchecked = toggleCompletedSet(restored, exercise.exerciseId, set.id, now);
+  assert.equal(unchecked.active?.exercises[0]?.sets[0]?.done, false);
+  assert.equal(unchecked.active?.restUntil, restored.active?.restUntil);
+});
+test('invalid and final sets do not start rest; zero seconds disables it', () => {
+  let state: State = { ...initialState(), active: startSession(routines[0]!) };
+  const exercise = state.active!.exercises[0]!;
+  const set = exercise.sets[0]!;
+  assert.equal(toggleCompletedSet(state, exercise.exerciseId, set.id), state);
+  state = setExerciseRest(state, exercise.exerciseId, 0);
+  state.active!.exercises[0]!.sets[0]!.weight = '0';
+  state.active!.exercises[0]!.sets[0]!.reps = '5';
+  assert.equal(toggleCompletedSet(state, exercise.exerciseId, set.id).active?.restUntil, undefined);
+  const finalState: State = { ...state, active: { ...state.active!, exercises: [{ ...exercise, sets: [{ ...set, weight: '0', reps: '5' }] }] } };
+  assert.equal(toggleCompletedSet(finalState, exercise.exerciseId, set.id).active?.restUntil, undefined);
 });

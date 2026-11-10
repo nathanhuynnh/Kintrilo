@@ -39,3 +39,4 @@ Domain tests cover set validation, zero external load, completion idempotency, v
 19. Review the five light-theme tabs on a narrow phone and the web. Confirm titles, buttons, and the bottom bar remain readable without clipping.
 20. From Home or Plan, start a workout. Confirm the focused workout screen opens, the Home resume card returns to it, and finishing leads to a summary with real duration, exercise, set, and volume totals.
 21. In Library, search by exercise, muscle, and equipment; verify empty results are explained. In Progress, confirm the completed workout and weekly day marker match history.
+22. Set one exercise to 45 seconds of rest. Complete a valid set; confirm the countdown begins automatically and a ding plays at zero while the app is open. Reopen during rest and confirm the remaining time is correct. Start the same routine again and confirm the exercise still uses 45 seconds. Set rest to zero and confirm no countdown starts.

@@ -1,10 +1,10 @@
 export type Muscle = 'Chest' | 'Back' | 'Shoulders' | 'Arms' | 'Core' | 'Legs';
 export type Exercise = { id: string; name: string; muscle: Muscle; equipment: string };
-export type Routine = { id: string; name: string; subtitle: string; exerciseIds: string[]; source?: string };
+export type Routine = { id: string; name: string; subtitle: string; exerciseIds: string[]; source?: string; restSecondsByExercise?: Record<string, number> };
 export type WorkoutSet = { id: string; weight: string; reps: string; done: boolean };
-export type WorkoutExercise = { exerciseId: string; sets: WorkoutSet[] };
+export type WorkoutExercise = { exerciseId: string; sets: WorkoutSet[]; restSeconds?: number };
 export type Session = {
-  id: string; name: string; startedAt: string; completedAt?: string;
+  id: string; name: string; routineId?: string; startedAt: string; completedAt?: string;
   localDay?: string; week?: string; exercises: WorkoutExercise[];
   // Optional for sessions saved before pause and rest timing were added.
   status?: 'running' | 'paused' | 'completed';

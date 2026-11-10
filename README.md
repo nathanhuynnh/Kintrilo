@@ -29,7 +29,7 @@ An optional browser preview is available with `npm run web`. Browser storage use
 - Light interface with Home, Plan, Library, Progress, and Profile tabs, plus focused workout and completion screens. Progress uses logged workouts and sets rather than placeholder health metrics.
 - Home with real local workout totals, weekly consistency, and earned capsules.
 - Three starting routines, editable set weights/reps, extra sets, completion validation, and session discard confirmation.
-- Pause/resume for an active workout and a 90-second rest timer that restores from saved time after reopening.
+- Pause/resume for an active workout and automatic rest after each completed set. Rest defaults to 90 seconds, can be adjusted per exercise in 15-second steps (including off), and restores from saved time after reopening. A short ding plays when rest ends while the app is open.
 - Previous-session values and completed workout history.
 - Immediate local writes on edits, restoration on startup, and visible persistence failures.
 - One progress credit per local calendar day, three training days per Monday-based week, rest-friendly weekly streaks.
