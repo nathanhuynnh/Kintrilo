@@ -8,7 +8,7 @@ import { Muscle } from '../../src/domain/types';
 
 export default function Explore() {
   const [selected, setSelected] = useState<Muscle>('Chest');
-  const open = (muscle: Muscle) => { setSelected(muscle); router.push({ pathname: '/muscle/[muscle]', params: { muscle } }); };
+  const open = (muscle: Muscle) => { setSelected(muscle); if (muscle === 'Arms') router.push('/anatomy/arms'); else router.push({ pathname: '/muscle/[muscle]', params: { muscle } }); };
   return <Page title="Explore your muscles" subtitle="Hover to highlight on web, or tap a region to see its exercises.">
     <View style={{ flexDirection: 'row', gap: 10 }}>
       {([false, true] as const).map(back => <View key={String(back)} style={[styles.card, { flex: 1, paddingHorizontal: 4, paddingVertical: 12, alignItems: 'center' }]}>

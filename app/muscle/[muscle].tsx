@@ -15,6 +15,7 @@ export default function MuscleExercises() {
   const routineId = `muscle-${muscle}`;
   const saved = state.routines.some(routine => routine.id === routineId);
   return <Page title={`${muscle} exercises`} subtitle={muscleDescriptions[muscle]}>
+    {muscle === 'Arms' && <Button title="Explore individual arm muscles" onPress={() => router.push('/anatomy/arms')} />}
     <Button secondary title="← Back to body map" onPress={() => router.back()} />
     <Text style={styles.heading}>{matching.length} exercises</Text>
     {matching.map(exercise => <Card key={exercise.id}>
